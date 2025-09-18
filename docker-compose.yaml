@@ -1,0 +1,42 @@
+version: "3"  # Docker Compose file format version
+
+services:
+
+  # ==========================
+  # PostgreSQL Database Service
+  # ==========================
+  db:
+    image: postgres:17-alpine   # Lightweight PostgreSQL 17 image (Alpine-based)
+    environment:
+      POSTGRES_DB: wiki         # Database name created at startup
+      POSTGRES_PASSWORD: wikijsrocks  # Password for the database user
+      POSTGRES_USER: wikijs     # Username for connecting to the database
+    logging:
+      driver: "none"            # Disable container logs (not recommended in production)
+    restart: unless-stopped     # Restart container automatically unless manually stopped
+    volumes:
+      - db-data:/var/lib/postgresql/data  # Named volume for persistent database storage
+
+  # ==========================
+  # Wiki.js Application Service
+  # ==========================
+  wiki:
+    image: ghcr.io/requarks/wiki:2   # Official Wiki.js v2 image from GitHub Container Registry
+    depends_on:
+      - db   # Ensure the database service is started before Wiki.js
+    environment:
+      DB_TYPE: postgres       # Database type (PostgreSQL in this case)
+      DB_HOST: db             # Hostname of the database (service name 'db' in this Compose network)
+      DB_PORT: 5432           # PostgreSQL port
+      DB_USER: wikijs         # Username (must match the db service configuration)
+      DB_PASS: wikijsrocks    # Password (must match the db service configuration)
+      DB_NAME: wiki           # Database name (must match the db service configuration)
+    restart: unless-stopped   # Restart automatically unless manually stopped
+    ports:
+      - "8001:3000"           # Map host port 8001 → container port 3000 (Wiki.js default)
+
+# ==========================
+# Volumes (persistent storage)
+# ==========================
+volumes:
+  db-data:   # Named volume to persist PostgreSQL data even if the container is removed
